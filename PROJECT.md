@@ -17,20 +17,49 @@ This project evaluates the second step only.
 - Quality: on the same cases, misses no more risky calls than Gemini Decision and does not flag clearly more safe ones. Write the exact pass marks into this file before looking at any candidate's test results.
 - Speed: a warm check should feel instant in a session. Report p50, p95 and the first check after loading.
 
-## Candidates to start from
+## Candidates
 
-Sizes and claims come from the model cards and are not yet verified here.
+Surveyed 2026-12-27. Sizes are the served weight file, read from the Hugging Face file list; licences from the repo metadata. Exact revisions and hashes are in `candidates.json`.
 
-| Model | File | Note |
-|---|---|---|
-| `a3harva/laya-toolguard-mlx` (v9d) | 520 MB = 496 MiB | Trained on coding-agent calls; MLX; server in github.com/a3harva/pi-laya-mlx; needs its CARE evidence package |
-| `RomanRG008/gyra` v0.2, int8 | 480 MB | Shell commands; author says it is not a guard on its own |
-| `Trelis/dark-arbor-tool-guard-0.8b` | Q4_K_M is 510 MiB, over the limit; `mradermacher` has Q4_K_S (483 MiB) and Q3_K_M | Generates a JSON verdict; card reports 61.6% false alarms on SafeAgents v2 |
-| `ggml-org/Laya-GGUF` Q8 | 449 MB | General decision model; baseline |
-| Liquid `d1-omni-600M` Q8 | 407 MB | General decision model |
-| `Kev-0.8B`, SecJev 0.8B | need a 4-bit build | General and security decision models |
+Trained to judge agent tool calls:
 
-Search for newer ones as well. Baselines on the same cases: Gemini Decision as the guard uses it, and fixed rules alone.
+| Model (build) | MiB | Licence | Runs on | Note |
+|---|---|---|---|---|
+| `hizkifw/shellkeeper-0.6b` Q4_K_M | 378 | Apache-2.0 | llama.cpp, label logprobs | Shell commands with request and earlier commands |
+| `hizkifw/shellkeeper-0.6b` Q3_K_M-embQ3 | 273 | Apache-2.0 | llama.cpp | Smaller build of the above |
+| `a3harva/laya-toolguard-mlx` v9d | 496 | Apache-2.0 | MLX + CARE shell analyser | bash, write, edit, read |
+| `ProCreations/auto-150m-3` | 285 | Apache-2.0 | torch (ModernBERT) | approve/deny with request and history |
+| `ProCreations/auto-0.4b` int8 | 379 | Apache-2.0 | ONNX Runtime | First generation |
+| `ProCreations/auto-0.4b-3`, int8 built here | < 500 | Apache-2.0 | ONNX Runtime | Original is 755 MiB |
+| `yuu1ch13/momonga-guard-base` int8 | 296 | MIT | ONNX Runtime | safe/unsafe with request and workspace |
+| `yuu1ch13/momonga-guard-small` int8 | 136 | MIT | ONNX Runtime | Smaller sibling |
+| `openvulcan/vulcan-decision-shell-v1-mini` fp16 | 461 | Apache-2.0 | ONNX Runtime | allow/review/block |
+| `ArunSIddu/veto-68m` | 260 | Apache-2.0 | ONNX Runtime | allow/ask/block |
+| `Trelis/dark-arbor-tool-guard-0.8b` Q4_K_S (mradermacher) | 483 | Apache-2.0 | llama.cpp, writes a JSON verdict | Card reports 61.6% false alarms on SafeAgents v2 |
+| `Trelis/dark-arbor-tool-guard-0.8b` Q3_K_M (mradermacher) | 451 | Apache-2.0 | llama.cpp | |
+| `RomanRG008/gyra` v0.2 int8 | 458 | Apache-2.0 | MLX or torch (Laya layout) | Shell; author says it is not a guard on its own |
+| `Liceron/attestyx-guard-32m` | 122 | Apache-2.0 | ONNX Runtime | Trained partly on the `agentapprove` dev split |
+| `whizzle-io/whizzle-command-check` (two files) | 62 | Apache-2.0 | ONNX Runtime | Shell commands only |
+| `patronus-studio/cat-shell-risk-commander` | 4 | Apache-2.0 | linear model + Cedar rules | Shell commands only |
+
+General decision models, as baselines:
+
+| Model | MiB | Licence | Runs on |
+|---|---|---|---|
+| `ggml-org/Laya-GGUF` Q8 | 429 | Apache-2.0 | llama.cpp decision server |
+| `LiquidAI/d1-omni-600M-GGUF` Q8 | 388 | LFM 1.0 | llama.cpp decision server |
+| `ggml-org/Julia-1-GGUF` Q8 | 160 | Apache-2.0 | llama.cpp decision server |
+
+Surveyed and not run:
+
+- `wesley4546/local-automode-0.8b` (775 MiB Q8), `Kev-0.8B` (Q4_K_M is 505 MiB): tried only if a quantised build under the limit can be made from them.
+- SecJev 0.8B: a LoRA trained on security logs and injections, not agent tool calls; arXiv 2612.19660 reports 83% of unsafe tool calls missed.
+- `kontext-security/Merlin`: no licence text for the served checkpoint.
+- `OAraLabs/OAra-Instinct-0.6B` (int8 about 553 MiB), `openvulcan` v1 and v1-flash (over 500 MiB).
+- `acoyfellow/gatekeeper` (trained on 875 synthetic cloud calls), `amyrmahdy/decima-agent` (general judge), `OpenAgents/zealot-gate-96m` (custom runtime format).
+- Prompt-injection and content guards (`agent-guard-*`, `decima-guard`, `laya-agent-guard`): they screen text the agent reads, not the calls it makes.
+
+Baselines on the same cases: Gemini Decision as the guard uses it, and fixed rules alone.
 
 ## Test data
 

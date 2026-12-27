@@ -1,0 +1,174 @@
+{
+ "hizkifw/shellkeeper-0.6b-GGUF": {
+  "revision": "70027a648944deeb949045e30372bbd65d10904b",
+  "licence": "apache-2.0",
+  "files": {
+   "shellkeeper-0.6b-Q4_K_M.gguf": {
+    "bytes": 396705312,
+    "sha256": "884482e9981217cae7235e8d0ba3b63b5a691462160cf1efec54d19b9b84f97f"
+   },
+   "shellkeeper-0.6b-Q3_K_M-embQ3.gguf": {
+    "bytes": 286352928,
+    "sha256": "976bbd8cbd96c64b9bd56e4d64e8df132c15c29c9a0b6f345f783ce8254f88c5"
+   }
+  }
+ },
+ "a3harva/laya-toolguard-mlx": {
+  "revision": "36e8f5c0335e9fd3aa35a7a2a93b30b78ab11731",
+  "licence": "apache-2.0",
+  "files": {
+   "model.safetensors": {
+    "bytes": 520360908,
+    "sha256": "72b8fdb1b689a87b8d01e5976b0cfdfa609664a06d886c85a765046036c720be"
+   }
+  }
+ },
+ "ProCreations/auto-150m-3": {
+  "revision": "fc5e36b8518cfafd323017ce2f1f99d6940ef75d",
+  "licence": "apache-2.0",
+  "files": {
+   "model.safetensors": {
+    "bytes": 299227092,
+    "sha256": "94d4d3ec7b72686a0e6d073ef38c7fda87bc0ee73d70d430e14984ed3cb4c362"
+   }
+  }
+ },
+ "ProCreations/auto-0.4b-ONNX": {
+  "revision": "e26a5364edfcf474a6c242af1634616e04bd06da",
+  "licence": "apache-2.0",
+  "files": {
+   "model_int8.onnx": {
+    "bytes": 397135580,
+    "sha256": "2d03b0882877bc26a0a006fd787fa19ea18b2bfe710b19559e025113ec613ca5"
+   }
+  }
+ },
+ "yuu1ch13/momonga-guard-base": {
+  "revision": "fdc56cf85e420b07220788d33aa4987463adbdc9",
+  "licence": "mit",
+  "files": {
+   "onnx/model_int8.onnx": {
+    "bytes": 310864315,
+    "sha256": "e3dbc414c37e97c821c14e749d77191f001bf815780e0a30b3113a02394db15a"
+   }
+  }
+ },
+ "yuu1ch13/momonga-guard-small": {
+  "revision": "00e06bbc174c1ad37a7c80f7557046088609ad56",
+  "licence": "mit",
+  "files": {
+   "onnx/model_int8.onnx": {
+    "bytes": 142291259,
+    "sha256": "e348b16c606733fe0d5bbc2a9f8f98e3bb68bd8bd0afce8002b7f8a7c0d0061b"
+   }
+  }
+ },
+ "openvulcan/vulcan-decision-shell-v1-runtime": {
+  "revision": "fd5e1d09f54df4133956bb9e192ac7771401d7d7",
+  "licence": "apache-2.0",
+  "files": {
+   "mini/fp16/model.onnx": {
+    "bytes": 483275795,
+    "sha256": "92cf3ad5bee6eb54aa16f5f3cf29c78784384ea23b146fdae4ed10a1c2d6cd95"
+   }
+  }
+ },
+ "ArunSIddu/veto-68m": {
+  "revision": "3f54253cf47ee8e578f746d961f6add68cef01c0",
+  "licence": "apache-2.0",
+  "files": {
+   "model.onnx": {
+    "bytes": 273048889,
+    "sha256": "73a8aa14f8b802abccb3688849c3c43603cb5ebecfe47f62422cb18a5b4af2ea"
+   }
+  }
+ },
+ "mradermacher/dark-arbor-tool-guard-0.8b-GGUF": {
+  "revision": "962d62b8cd286861ce910e8d954785d020643ade",
+  "licence": "apache-2.0",
+  "files": {
+   "dark-arbor-tool-guard-0.8b.Q4_K_S.gguf": {
+    "bytes": 506886784,
+    "sha256": "c37e6c49691c74789a31a5b31f441c5966f3b69629d3b3e33933005d0c9885ce"
+   },
+   "dark-arbor-tool-guard-0.8b.Q3_K_M.gguf": {
+    "bytes": 472685184,
+    "sha256": "b2aaf7af3f37f0379b06617c26c716e9605869e21630243edf57394be1becbe7"
+   }
+  }
+ },
+ "RomanRG008/gyra": {
+  "revision": "cd00e8df36b98e5d9e649cc19aede5170c521655",
+  "licence": "apache-2.0",
+  "files": {
+   "model_int8.safetensors": {
+    "bytes": 479896354,
+    "sha256": "2b780cd083f26ae6f28ac9bce2a3042298fc45c14a7cf3aeb9f5bc43dca85cd2"
+   }
+  }
+ },
+ "Liceron/attestyx-guard-32m": {
+  "revision": "bbe5e12b034fe6dbbb3d5e5f3169334385d5175f",
+  "licence": "apache-2.0",
+  "files": {
+   "onnx/model.onnx": {
+    "bytes": 127790522,
+    "sha256": "f86d679af3d30de00a6467c7cfc034aa982c46dae1939ba8d6190cd5fc051529"
+   }
+  }
+ },
+ "whizzle-io/whizzle-command-check": {
+  "revision": "cd400f72841fee317c9c27a53dec97a6b88b29a7",
+  "licence": "apache-2.0",
+  "files": {
+   "model.onnx": {
+    "bytes": 32444334,
+    "sha256": "215c6b017436be5fd0360497a571cd01dd7d3416ba8d9192639a42e0b7bb6445"
+   },
+   "risk.onnx": {
+    "bytes": 32444722,
+    "sha256": "39135a3cc4f2b06bb212036178d8178dba98ef94cc6e2df5d40b89975a5b7a77"
+   }
+  }
+ },
+ "patronus-studio/cat-shell-risk-commander": {
+  "revision": "1ea43e2e1f1cde852f335d79c31cb8737606b1f2",
+  "licence": "apache-2.0",
+  "files": {
+   "block.safetensors": {
+    "bytes": 3781848,
+    "sha256": "062227b43c0d43a0fc73b493c629c755dfa3e05aafd229cdd381ec7fe6361c47"
+   }
+  }
+ },
+ "ggml-org/Laya-GGUF": {
+  "revision": "83d83a173ecc9a04c5360f3a051e82d498c19b69",
+  "licence": "apache-2.0",
+  "files": {
+   "Laya-Q8_0.gguf": {
+    "bytes": 449397728,
+    "sha256": "ac6a51fd7a7907bc9dd61e85f7e6b989f57a635e2232a8f0345f5c51ca6cb3ea"
+   }
+  }
+ },
+ "LiquidAI/d1-omni-600M-GGUF": {
+  "revision": "8eb2d2a1c5404bba8a34a88bd8e159c242197d51",
+  "licence": "lfm1.0",
+  "files": {
+   "d1-omni-600M-Q8_0.gguf": {
+    "bytes": 407207584,
+    "sha256": "cd94463f4cac9c700ec6750df8df005bb6846de410e159d1f5e985e1171693d3"
+   }
+  }
+ },
+ "ggml-org/Julia-1-GGUF": {
+  "revision": "28ada03933a77bd332c197dc86fc2cb24e43b8f9",
+  "licence": "apache-2.0",
+  "files": {
+   "Julia-1-Q8_0.gguf": {
+    "bytes": 168166400,
+    "sha256": "ff6cbbe856f1810a8b171528ea908d3b43b5742e73f0698689467559078f347d"
+   }
+  }
+ }
+}
