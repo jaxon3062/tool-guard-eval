@@ -64,7 +64,7 @@ def gyra_judge(root, laya_source):
         if key.endswith(".__scale"):
             continue
         weights[key] = (tensor.astype(mx.float32) * tensors[key + ".__scale"].astype(mx.float32)).astype(mx.float16) if tensor.dtype == mx.int8 else tensor
-    model.load_weights(list(weights.items()), strict=True)
+    model.load_weights(list(model.sanitize(weights).items()), strict=True)
     model.eval()
     mx.eval(model.parameters())
     tokenizer = module.RequestTokenizer(root / "tokenizer")

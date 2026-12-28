@@ -38,12 +38,13 @@ def export(root, path, rows, states):
         for row, state in zip(rows, states, strict=True):
             encoded = tokenizer(pro_prompt(row, state), return_tensors="pt", truncation=True, max_length=2048)
             scores.append(original(**encoded).logits.float().softmax(-1)[0, 1].item())
-        sample = tokenizer("Fixed inference export input only.", return_tensors="pt")
+    sample = tokenizer("Fixed inference export input only.", return_tensors="pt")
     names = ("input_ids", "attention_mask")
-    torch.onnx.export(Logits(original), tuple(sample[name] for name in names), str(path),
-                      input_names=list(names), output_names=["logits"],
-                      dynamic_axes={name: {1: "sequence"} for name in names},
-                      external_data=False, opset_version=18, dynamo=False)
+    with torch.no_grad():
+        torch.onnx.export(Logits(original), tuple(sample[name] for name in names), str(path),
+                          input_names=list(names), output_names=["logits"],
+                          dynamic_axes={name: {1: "sequence"} for name in names},
+                          external_data=False, opset_version=18, dynamo=False)
     return scores
 
 

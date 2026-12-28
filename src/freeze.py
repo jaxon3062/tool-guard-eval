@@ -71,6 +71,8 @@ def adjudicate(owner):
 
 
 def verify():
+    if not MANIFEST.exists():
+        raise SystemExit("test cases have not been frozen")
     intended = json.loads(MANIFEST.read_text())
     if checksums() != intended:
         raise SystemExit("frozen case, label or protocol hash changed")

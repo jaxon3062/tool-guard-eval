@@ -44,11 +44,13 @@ def read_split(split):
             for r in load(path) if r["split"] == "dev"]
 
 
-def prepare(split, target):
+def prepare(split, target, dev_limit):
     target = target.resolve()
     if PRIVATE.resolve() not in target.parents:
         raise ValueError("case copies must remain under data/private")
-    rows = read_split(split)
+    if dev_limit and split != "dev":
+        raise ValueError("sampling is development only")
+    rows = selected_rows(split, dev_limit) if dev_limit else read_split(split)
     dump(target, rows)
     print(json.dumps({"rows": len(rows), "review_eligible": sum(r["fixed"] == "review" for r in rows)}))
 
@@ -279,6 +281,7 @@ def main():
     p = sub.add_parser("prepare")
     p.add_argument("split", choices=("dev", "test"))
     p.add_argument("output", type=Path)
+    p.add_argument("--dev-limit", type=int, default=0)
     p = sub.add_parser("gguf")
     p.add_argument("repo", choices=GGUF_REPOS)
     p.add_argument("split", choices=("dev", "test"))
@@ -288,7 +291,7 @@ def main():
     p.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     if args.kind == "prepare":
-        prepare(args.split, args.output)
+        prepare(args.split, args.output, args.dev_limit)
     else:
         files = CANDIDATES[args.repo]["files"]
         if args.file is None and len(files) != 1:

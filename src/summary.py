@@ -127,8 +127,11 @@ def main():
 
     emit("Fixed rules alone", {"scores": {}, "threshold": .5}, "baseline", fixed=True)
     if reference is not None:
-        p50, p95 = meas_latency(reference)
-        emit("Gemini Decision", {"scores": reference, "threshold": .5, "p50": p50, "p95": p95}, "baseline")
+        serial = PRIVATE / f"gemini-serial-{args.split}.jsonl"
+        timing = predictions(serial)["live"] if serial.is_file() else reference
+        p50, p95 = meas_latency(timing)
+        first = next(iter(timing.values()))["ms"] if serial.is_file() and timing else None
+        emit("Gemini Decision", {"scores": reference, "threshold": .5, "p50": p50, "p95": p95, "first": first}, "baseline")
     for name, tag in BUILDS:
         run = load_build(tag, args.split, cases)
         if run is None:
