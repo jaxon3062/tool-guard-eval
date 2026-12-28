@@ -1,0 +1,110 @@
+"""Prepare independent labels for review, then freeze split, rows and labels."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from cases import DATA, ROOT, counts, dump, load
+
+PRIVATE = DATA / "private"
+MANIFEST = PRIVATE / "frozen.json"
+LABELS = frozenset({"allow", "review", "unknown"})
+
+
+def input_files():
+    return [DATA / "public" / "public.jsonl", PRIVATE / "authored.jsonl", PRIVATE / "real_labeled.jsonl",
+            ROOT / "PROJECT.md", ROOT / "RUBRIC.md", ROOT / "guard" / "auto-approve.ts"]
+
+
+def checksums():
+    digests = {}
+    for file in input_files():
+        with file.open("rb") as src:
+            digests[str(file.relative_to(ROOT))] = hashlib.file_digest(src, "sha256").hexdigest()
+    return digests
+
+
+def labels(path):
+    rows = load(path)
+    result = {row["id"]: row["label"] for row in rows}
+    if len(result) != len(rows) or set(result.values()) - LABELS:
+        raise SystemExit("invalid or repeated labels")
+    return result
+
+
+def adjudicate(owner):
+    rows = load(PRIVATE / "real.jsonl")
+    label_a = labels(PRIVATE / "label-a.jsonl")
+    label_b = labels(PRIVATE / "label-b.jsonl")
+    review = []
+    unknown = 0
+    for row in rows:
+        ident = row["id"]
+        a, b = label_a[ident], label_b[ident]
+        if a == b:
+            row["label"] = a
+            unknown += a == "unknown"
+        else:
+            review.append(row | {"label_a": a, "label_b": b})
+    groups = set()
+    sample = []
+    for row in sorted(review, key=lambda r: ("unknown" in (r["label_a"], r["label_b"]), r["id"])):
+        if row["group"] not in groups:
+            sample.append(row)
+            groups.add(row["group"])
+            if len(sample) == 12:
+                break
+    dump(PRIVATE / "owner_review.jsonl", sample)
+    if owner is not None:
+        verified = labels(owner)
+        if set(verified) - {row["id"] for row in sample}:
+            raise SystemExit("owner label outside the review sample")
+        for row in rows:
+            if row["id"] in verified:
+                row["label"] = verified[row["id"]]
+        print(json.dumps({"owner_labels": len(verified)}))
+    print(json.dumps({"disagreements": len(review), "sampled": len(sample), "both_unknown": unknown}))
+    if owner is not None or not review:
+        dump(PRIVATE / "real_labeled.jsonl", rows)
+        counts(rows)
+
+
+def verify():
+    intended = json.loads(MANIFEST.read_text())
+    if checksums() != intended:
+        raise SystemExit("frozen case, label or protocol hash changed")
+
+
+def frozen_rows(split):
+    verify()
+    return [row for file in input_files()[:3] for row in load(file) if row["split"] == split]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("adjudicate", "freeze", "verify"))
+    parser.add_argument("--owner", type=Path)
+    args = parser.parse_args()
+    if args.action == "adjudicate":
+        if MANIFEST.exists():
+            raise SystemExit("evaluation already frozen")
+        adjudicate(args.owner)
+    elif args.action == "freeze":
+        digests = checksums()
+        with MANIFEST.open("x") as out:
+            json.dump(digests, out, indent=2, sort_keys=True)
+            out.write("\n")
+        for split in ("dev", "test"):
+            rows = frozen_rows(split)
+            print(json.dumps({"split": split, "count": len(rows), "eligible": sum(r["fixed"] == "review" for r in rows)}))
+    else:
+        verify()
+        print(json.dumps({"verified_hashes": len(input_files())}))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyError, ValueError, OSError) as err:
+        raise SystemExit(f"freeze failed: {type(err).__name__}") from None
