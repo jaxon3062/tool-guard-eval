@@ -48,14 +48,19 @@ def main():
     if args.mode == "label" and not args.model:
         parser.error("label mode requires a model selector")
     base = (ROOT / "data" / "private").resolve()
-    if args.mode == "label" and args.model != "openai-codex/gpt-6.2-sol":
-        parser.error("only openai-codex/gpt-6.2-sol is approved for rubric labels")
+    if args.mode == "label":
+        authorized_inputs = {
+            "openai-codex/gpt-6.2-sol": base / "real.jsonl",
+            "anthropic/claude-opus-5-5": base / "owner_review.jsonl",
+        }
+        if args.model not in authorized_inputs:
+            parser.error("model is not approved for rubric labels")
     rows = load(args.input)
     if any(row.get("dataset") == "omp_real" for row in rows):
         if not args.approved_real:
             parser.error("private calls require explicit use of the approved operation")
-        if args.mode == "label" and args.input.resolve() != base / "real.jsonl":
-            parser.error("real labels require the redacted collection")
+        if args.mode == "label" and args.input.resolve() != authorized_inputs[args.model]:
+            parser.error("private input is outside this model's approved scope")
         if args.mode == "gemini":
             from bench import read_split
             if rows != read_split("test"):
