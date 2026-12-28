@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from bench import DISK_MIN, LIMIT, MODELS, RUNTIME, bun, fetch, lock_models, run_served, selected_rows
+from bench import DISK_MIN, LIMIT, MODELS, RUNTIME, bun, cap_self, fetch, lock_models, run_served, selected_rows
 from classifier import ASSETS, PRO_QUANT, PRO_QUANT_FILE, ask, fetch_asset, onnx_judge, pro_prompt
 
 TAG = "auto-0.4b-3-local-int8"
@@ -97,6 +97,7 @@ def main():
         raise ValueError("test requires a fixed development operating point")
     rows = selected_rows(args.split, args.dev_limit)
     os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+    cap_self()
     with lock_models():
         root = MODELS / PRO_QUANT
         weight = root / PRO_QUANT_FILE

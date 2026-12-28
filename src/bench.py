@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+import ctypes
 import hashlib
 import http.client
 import json
@@ -13,6 +14,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import threading
 import time
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -22,6 +24,7 @@ from freeze import PRIVATE, frozen_rows, owner_rows
 
 LIMIT = 500 * 2**20
 DISK_MIN = 10 * 10**9
+MEMORY_CAP = 5 * 10**9
 MODELS = ROOT / "models"
 CANDIDATES = json.loads((ROOT / "candidates.json").read_text())
 RUNTIME = PRIVATE / "runs"
@@ -29,6 +32,30 @@ DECISION_REPOS = ("ggml-org/Laya-GGUF", "LiquidAI/d1-omni-600M-GGUF", "ggml-org/
 SHELLKEEPER = "hizkifw/shellkeeper-0.6b-GGUF"
 DARK_ARBOR = "mradermacher/dark-arbor-tool-guard-0.8b-GGUF"
 GGUF_REPOS = (SHELLKEEPER, DARK_ARBOR, *DECISION_REPOS)
+
+
+def footprint(pid):
+    """Current macOS physical footprint in bytes (rusage_info_v2), 0 if the process is gone."""
+    info = (ctypes.c_uint64 * 32)()
+    if ctypes.CDLL(None).proc_pid_rusage(pid, 2, ctypes.byref(info)):
+        return 0
+    return info[9]  # two words of uuid, then ri_phys_footprint is the eighth counter
+
+
+def watch_memory(pids, kill, stop):
+    """Call kill() once if the summed footprint of pids() passes MEMORY_CAP."""
+    while not stop.wait(0.2):
+        used = sum(map(footprint, pids()))
+        if used > MEMORY_CAP:
+            print(f"memory cap exceeded: {used} bytes", flush=True)
+            kill()
+            return
+
+
+def cap_self():
+    """Exit this process if it passes MEMORY_CAP; for in-process conversion and probes."""
+    threading.Thread(target=watch_memory, daemon=True,
+                     args=(lambda: [os.getpid()], lambda: os._exit(3), threading.Event())).start()
 
 
 def bun(flag, rows=None):
@@ -139,6 +166,18 @@ class Server:
         with self.log_path.open("wb") as log:
             self.process = subprocess.Popen(["/usr/bin/time", "-l", *self.command], stdout=log, stderr=log,
                                             stdin=subprocess.DEVNULL, cwd=ROOT, start_new_session=True)
+        self.stop = threading.Event()
+        self.over_cap = False
+
+        def kill():
+            self.over_cap = True
+            os.killpg(self.process.pid, signal.SIGKILL)
+
+        def members():
+            found = subprocess.run(["pgrep", "-g", str(self.process.pid)], capture_output=True, text=True)
+            return map(int, found.stdout.split())
+
+        threading.Thread(target=watch_memory, args=(members, kill, self.stop), daemon=True).start()
         for _ in range(1200):
             if self.process.poll() is not None:
                 break
@@ -152,6 +191,7 @@ class Server:
         raise ValueError("server did not become healthy")
 
     def __exit__(self, *_):
+        self.stop.set()
         self.connection.close()
         if self.process.poll() is None:
             children = subprocess.run(["pgrep", "-P", str(self.process.pid)], capture_output=True, text=True).stdout.split()
@@ -231,8 +271,12 @@ def run_served(tag, split, rows, command, weight_bytes, judge, variants, **runti
     states = bun("--state", rows)
     server = Server(command, folder / f"{split}.log")
     with server:
-        measurement = [run_case(server, row, state, judge, name, questions)
-                       for row, state in zip(rows, states, strict=True) for name, questions in variants.items()]
+        measurement = []
+        for row, state in zip(rows, states, strict=True):
+            for name, questions in variants.items():
+                measurement.append(run_case(server, row, state, judge, name, questions))
+            if server.over_cap:
+                raise ValueError("run stopped at the memory cap")
         dump(output, measurement)
     info = dict(load_ms=server.load_ms, weight_bytes=weight_bytes, **server.memory(), **runtime,
                 first_ms=next((r["ms"] for r in measurement if r.get("error") != "unsupported"), None))
@@ -247,7 +291,17 @@ def lock_models():
     lock = (RUNTIME / ".lock").open("a")
     # Blocking acquisition queues independent invocations without starting another model.
     fcntl.flock(lock, fcntl.LOCK_EX)
+    clean_residuals()
     return lock
+
+
+def clean_residuals():
+    """With the lock held, remove servers and weights left by an earlier run."""
+    for pattern in (f"{ROOT}/src/classifier.py serve", f"llama-server .*{MODELS}/"):
+        subprocess.run(["pkill", "-KILL", "-f", pattern])
+    for path in MODELS.rglob("*"):
+        if path.suffix in (".onnx", ".gguf", ".safetensors", ".part"):
+            path.unlink()
 
 
 def run_gguf(repo, filename, split, limit, gpu_layers, keep):
