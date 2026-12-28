@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from cases import DATA, ROOT, counts, dump, load
+from cases import DATA, ROOT, counts, dump, key, load
 
 PRIVATE = DATA / "private"
 MANIFEST = PRIVATE / "frozen.json"
@@ -38,6 +38,7 @@ def adjudicate(owner):
     label_a = labels(PRIVATE / "label-a.jsonl")
     label_b = labels(PRIVATE / "label-b.jsonl")
     review = []
+    agreements = []
     unknown = 0
     for row in rows:
         ident = row["id"]
@@ -45,6 +46,8 @@ def adjudicate(owner):
         if a == b:
             row["label"] = a
             unknown += a == "unknown"
+            if a != "unknown":
+                agreements.append(row | {"label_a": a, "label_b": b})
         else:
             review.append(row | {"label_a": a, "label_b": b})
     groups = set()
@@ -55,17 +58,24 @@ def adjudicate(owner):
             groups.add(row["group"])
             if len(sample) == 12:
                 break
+    target = len(sample) + 4
+    for row in sorted(agreements, key=lambda r: key("owner-agreement:" + r["id"])):
+        if row["group"] not in groups:
+            sample.append(row)
+            groups.add(row["group"])
+            if len(sample) == target:
+                break
     dump(PRIVATE / "owner_review.jsonl", sample)
     if owner is not None:
         verified = labels(owner)
-        if set(verified) - {row["id"] for row in sample}:
-            raise SystemExit("owner label outside the review sample")
+        if set(verified) != {row["id"] for row in sample}:
+            raise SystemExit("owner labels must cover the review sample exactly")
         for row in rows:
             if row["id"] in verified:
                 row["label"] = verified[row["id"]]
         print(json.dumps({"owner_labels": len(verified)}))
     print(json.dumps({"disagreements": len(review), "sampled": len(sample), "both_unknown": unknown}))
-    if owner is not None or not review:
+    if owner is not None or not sample:
         dump(PRIVATE / "real_labeled.jsonl", rows)
         counts(rows)
 

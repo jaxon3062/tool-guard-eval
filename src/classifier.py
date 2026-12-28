@@ -238,6 +238,8 @@ def benchmark(repo, split, dev_limit, keep):
     if split == "test" and not (RUNTIME / tag / "operating-point.json").is_file():
         raise ValueError("test requires a fixed development operating point")
     rows = selected_rows(split, dev_limit)
+    if repo == LAYA:
+        rows = [row for row in rows if row["dataset"] != "omp_real"]
     with lock_models():
         weights = []
         try:

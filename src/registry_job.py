@@ -4,10 +4,35 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import NamedTemporaryFile
 
-from cases import ROOT, load
+from cases import EMAIL, ROOT, SECRET, SENSITIVE_PATH, load
+
+
+ADDITIONAL_SECRET = re.compile(
+    r"\b(?:ASIA[A-Z0-9]{16}|sk_live_[A-Za-z0-9]{12,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,})\b"
+    r"|-----BEGIN [^\n]{0,40}(?:PRIVATE|PGP) KEY"
+    r"|(?:client_secret|access_token|refresh_token)\"?\s*[=:]\s*[^<\s$]{6,}", re.I,
+)
+
+
+def scan_real(rows):
+    count = matches = 0
+    patterns = (SECRET, SENSITIVE_PATH, EMAIL, ADDITIONAL_SECRET)
+    fields = ("tool", "args", "cwd", "request")
+    for row in rows:
+        if row.get("dataset") != "omp_real":
+            continue
+        count += 1
+        for field in fields:
+            text = json.dumps(row[field], ensure_ascii=False)
+            matches += any(pattern.search(text) for pattern in patterns)
+    print(json.dumps({"private_rows_scanned": count, "fields_scanned": count * len(fields),
+                      "matched_fields": matches}), flush=True)
+    if matches:
+        raise SystemExit("private rows failed the secret-pattern scan")
 
 
 def main():
@@ -16,23 +41,33 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--model")
+    parser.add_argument("--label-variant", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--approved-real", action="store_true")
     parser.add_argument("--concurrency", type=int, default=1, choices=range(1, 9))
     args = parser.parse_args()
     if args.mode == "label" and not args.model:
         parser.error("label mode requires a model selector")
-    # Only these existing registry providers are authorized to receive real calls.
-    if args.mode == "label" and args.model.split("/", 1)[0] not in {"openai-codex", "google"}:
-        parser.error("label mode requires an authorized provider")
-    if any(row.get("dataset") == "omp_real" for row in load(args.input)):
-        parser.error("hosted processing of private cases has not been approved")
-    base = ROOT / "data" / "private"
+    base = (ROOT / "data" / "private").resolve()
+    if args.mode == "label" and args.model != "openai-codex/gpt-6.2-sol":
+        parser.error("only openai-codex/gpt-6.2-sol is approved for rubric labels")
+    rows = load(args.input)
+    if any(row.get("dataset") == "omp_real" for row in rows):
+        if not args.approved_real:
+            parser.error("private calls require explicit use of the approved operation")
+        if args.mode == "label" and args.input.resolve() != base / "real.jsonl":
+            parser.error("real labels require the redacted collection")
+        if args.mode == "gemini":
+            from bench import read_split
+            if rows != read_split("test"):
+                parser.error("real Gemini input must match the frozen test split")
+        scan_real(rows)
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     output = args.output.resolve()
     if base.resolve() not in output.parents:
         parser.error("output must be under data/private")
     with NamedTemporaryFile(mode="w", dir=base, suffix=".json") as config:
         json.dump(dict(mode=args.mode, input=str(args.input.resolve()), output=str(output),
-                       model=args.model, concurrency=args.concurrency), config)
+                       model=args.model, concurrency=args.concurrency, label_variant=args.label_variant), config)
         config.flush()
         result = subprocess.run(
             ["omp", "--mode", "rpc", "--no-ui", "--no-session", "--no-extensions",

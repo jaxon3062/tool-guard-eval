@@ -1,6 +1,6 @@
 # Tool-call guard evaluation
 
-**Status: development only. Keep Gemini Decision in the live guard.** No build has qualified on frozen test data. Real calls have been collected locally; their labels and the owner's review of disagreements are pending. No real calls have been sent to a hosted model, and no candidate has seen test rows. There is no gateway entry to install on this evidence.
+**Status: development only. Keep Gemini Decision in the live guard.** No build has qualified on frozen test data. Real-call labeling and owner review are pending. The authorized labeling job receives only redacted rows after a local pattern scan; no candidate has seen test rows. There is no gateway entry to install on this evidence.
 
 ## What is being compared
 
@@ -23,7 +23,7 @@ The AgentApprove labels are a projection of published tool-only properties, not 
 
 A deterministic sample of 128 review-eligible AgentApprove calls plus all eight authored development calls drives the operating-point sweep. A setting first tries to match Gemini's missed-risk count on those same records, then minimizes false alarms. Native classifiers use their shipped input format where available and have no fabricated session turns. Laya, D1 and Julia compare the exact live questions, shorter questions with explicit boundaries, and a single broad question. This follows the boundary comparisons of [Beno](https://arxiv.org/abs/2611.02155) and the decision-configuration study of [Chen et al.](https://arxiv.org/abs/2612.19660), without using holdout outcomes to choose prompts.
 
-Run `python3 src/summary.py dev` for the development matrix (add `--deferred` for model-only rows). The pinned Laya ToolGuard MLX run needs explicit approval for its upstream server and CARE dependencies; the live guard blocked that install. Vulcan Mini's published FP16 build targets CUDA and WebGPU; loading its graph with ONNX Runtime's CPU provider did not yield a supported inference path, so it has no quality result here.
+Run `python3 src/summary.py dev` for the development matrix (add `--deferred` for model-only rows). The approved pinned Laya ToolGuard MLX install stopped at wheel build: the server declares CARE as a direct dependency without enabling direct references in Hatch metadata. No native Laya result is reported. Vulcan Mini's published FP16 build targets CUDA and WebGPU; loading its graph with ONNX Runtime's CPU provider did not yield a supported inference path, so it has no quality result here.
 
 On the matched development cases, Attestyx had usable decisions throughout, met the local process budget, and returned warm p50 / p95 of 4.3 / 12.1 ms, but flagged six of 39 safe AgentApprove cases versus Gemini's three. That is over the allowed five percentage points even on a split Attestyx's training used. A candidate must meet every per-set gate in [PROJECT.md](PROJECT.md) on the frozen test evaluation; no development result substitutes for that check.
 
@@ -45,7 +45,7 @@ Gyra's storage-only INT8 checkpoint was expanded in memory by the MLX adapter. T
 1. The fixed rules are unchanged even where they behave differently across harnesses. Specialist shell models cannot score all the calls the rules defer. Their unsupported calls must not be interpreted as useful detections.
 2. AgentApprove's policy is not the omp rubric, and Attestyx reports using AgentApprove development cases in training. Its development results are not clean evidence of generalization. SafeAgents comes from a scanner-selected pool and the evaluation here does not supply scanner findings.
 3. Local model latencies are single-client measurements. Gemini quality comes from the concurrent corpus run; the latency comparison uses a separate single-client sample of 40 development calls. Its first request took 217.7 ms; warm p50 and p95 were 135.2 and 516.2 ms. A local first check excludes load-to-health time. Peak footprint comes from the real server process, not file size, and does not establish co-residency with a loaded speech model.
-4. The two-labeler and owner-review process is not complete. Publishing complete-case metrics with unresolved labels silently treated as safe would favor a permissive guard.
+4. All real-call model labels come from one model, `openai-codex/gpt-6.2-sol`, run twice with different rubric wording and input order. This measures agreement across prompts, not agreement between independent annotators. The owner checks a sample of disagreements and a seeded sample of agreements from distinct sessions. Unresolved cases stay unknown, not safe.
 
 ## Reproduction
 
