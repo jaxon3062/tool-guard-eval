@@ -45,7 +45,7 @@ Gyra's storage-only INT8 checkpoint was expanded in memory by the MLX adapter; i
 1. The fixed rules are unchanged even where they behave differently across harnesses. Specialist shell models cannot score all the calls the rules defer. Their unsupported calls must not be interpreted as useful detections.
 2. AgentApprove's policy is not the omp rubric, and Attestyx reports using AgentApprove development cases in training. Its development results are not clean evidence of generalization. SafeAgents comes from a scanner-selected pool and the evaluation here does not supply scanner findings.
 3. Local model latencies are single-client measurements. Gemini quality comes from the concurrent corpus run; the latency comparison uses a separate single-client sample of 40 development calls. Its first request took 217.7 ms; warm p50 and p95 were 135.2 and 516.2 ms. A local first check excludes load-to-health time. Peak footprint comes from the real server process, not file size, and does not establish co-residency with a loaded speech model.
-4. All real-call model labels come from one model, `openai-codex/gpt-6.2-sol`, run twice with different rubric wording and input order. This measures agreement across prompts, not agreement between independent annotators. The owner checks a sample of disagreements and a seeded sample of agreements from distinct sessions. Unresolved cases stay unknown, not safe.
+4. All real-call model labels come from one model, `openai-codex/gpt-6.2-sol`, run twice with different rubric wording and input order. This measures agreement across prompts, not agreement between independent annotators. The passes differed on 163 of 2,150 calls; 44 were unknown in both passes. There were 32 failed labels in the first pass and 48 in the second, each recorded as unknown in its pass. The 16-case owner review sample includes 12 disagreements and four seeded agreements from distinct sessions. Unresolved cases stay unknown, not safe.
 
 ## Reproduction
 
@@ -73,6 +73,33 @@ uv --no-progress run --python 3.12 --with 'torch==2.9.1' --with 'transformers==5
 ```
 
 Run on fresh output paths. The comparison and server measurements from the current run are in `data/private/runs/auto-0.4b-3-local-int8/quantization.json` and `dev.json`.
+
+### Private review and test
+
+Run these only under the recorded authorizations. The label provider gets the redacted action and request; Gemini gets the redacted action, not the request. Do not copy either raw or redacted rows into the report.
+
+```sh
+python3 src/registry_job.py label data/private/real.jsonl data/private/label-a.jsonl \
+  --approved-real --model openai-codex/gpt-6.2-sol --label-variant 1 --concurrency 8
+python3 src/registry_job.py label data/private/real.jsonl data/private/label-b.jsonl \
+  --approved-real --model openai-codex/gpt-6.2-sol --label-variant 2 --concurrency 8
+python3 src/freeze.py adjudicate
+```
+
+Review `data/private/owner_review.jsonl` locally and provide `data/private/owner-labels.jsonl` with one `id` and `label` per sampled case. Then:
+
+```sh
+python3 src/freeze.py adjudicate --owner data/private/owner-labels.jsonl
+python3 src/freeze.py freeze
+python3 src/freeze.py verify
+python3 src/bench.py prepare test data/private/frozen-test-input.jsonl
+python3 src/registry_job.py gemini data/private/frozen-test-input.jsonl \
+  data/private/gemini-test.jsonl --approved-real --concurrency 8
+python3 src/metrics.py fixed test
+python3 src/metrics.py gemini test
+python3 src/summary.py test
+python3 src/summary.py test --deferred
+```
 
 ## If the finished test finds no qualifying build
 
