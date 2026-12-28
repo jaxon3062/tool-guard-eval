@@ -51,10 +51,12 @@ def fetch_asset(repo, name):
         return target
     pin = CANDIDATES[repo]["revision"]
     url = f"https://huggingface.co/{repo}/resolve/{pin}/{quote(name)}"
+    limit_mib = 40 if repo in MOMONGA and name == "tokenizer.json" else 20
+    limit = limit_mib * 2**20
     with urlopen(url, timeout=30) as response:
-        content = response.read(20 * 2**20 + 1)
-    if len(content) > 20 * 2**20:
-        raise ValueError("ancillary file exceeds 20 MiB")
+        content = response.read(limit + 1)
+    if len(content) > limit:
+        raise ValueError(f"ancillary file exceeds {limit_mib} MiB")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
     return target

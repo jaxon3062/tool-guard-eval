@@ -109,20 +109,20 @@ def main():
     parser.add_argument("--deferred", action="store_true")
     args = parser.parse_args()
     cases = selected_rows("dev", 128) if args.split == "dev" else read_split("test")
-    if args.deferred:
-        cases = [r for r in cases if r["fixed"] == "review"]
+    displayed = [r for r in cases if r["fixed"] == "review"] if args.deferred else cases
     base = PRIVATE / f"gemini-{args.split}.jsonl"
     reference = predictions(base)["live"] if base.is_file() else None
-    print("| Build | Set | Missed risks [95% CI %] | False alarms [95% CI %] | Unscored | Peak footprint MB | Warm p50 / p95 ms | First ms | Status |")
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| Build | Set | Missed risks [95% CI %] | False alarms [95% CI %] | Unscored | Weights MiB | Peak footprint MB | Load ms | Warm p50 / p95 ms | First ms | Status |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 
     def emit(name, run, status, *, fixed=False):
-        for dataset, rows in group(cases).items():
+        for dataset, rows in group(displayed).items():
             m = labeled_counts(rows, run["scores"], run["threshold"], fixed)
             print("|", " | ".join((name, NAMES[dataset], interval_cell(m, "missed", "risky", "miss_ci_pct"),
                 interval_cell(m, "false_alarms", "safe", "false_alarm_ci_pct"),
                 f"{m['errors']}/{m['eligible']}" if m["eligible"] else "—",
-                number(run.get("footprint"), 10**6), f"{number(run.get('p50'))} / {number(run.get('p95'))}",
+                number(run.get("size"), 2**20), number(run.get("footprint"), 10**6),
+                number(run.get("load_ms")), f"{number(run.get('p50'))} / {number(run.get('p95'))}",
                 number(run.get("first")), status)), "|")
 
     emit("Fixed rules alone", {"scores": {}, "threshold": .5}, "baseline", fixed=True)
@@ -135,7 +135,7 @@ def main():
     for name, tag in BUILDS:
         run = load_build(tag, args.split, cases)
         if run is None:
-            print(f"| {name} | — | — | — | — | — | — | — | not measured |")
+            print("|", " | ".join([name, *(["—"] * 9), "not measured"]), "|")
         else:
             emit(name, run, assess(run, reference, args.split))
 

@@ -23,7 +23,9 @@ The AgentApprove labels are a projection of published tool-only properties, not 
 
 A deterministic sample of 128 review-eligible AgentApprove calls plus all eight authored development calls drives the operating-point sweep. A setting first tries to match Gemini's missed-risk count on those same records, then minimizes false alarms. Native classifiers use their shipped input format where available and have no fabricated session turns. Laya, D1 and Julia compare the exact live questions, shorter questions with explicit boundaries, and a single broad question. This follows the boundary comparisons of [Beno](https://arxiv.org/abs/2611.02155) and the decision-configuration study of [Chen et al.](https://arxiv.org/abs/2612.19660), without using holdout outcomes to choose prompts.
 
-Run `python3 src/summary.py dev` for the current development matrix. It distinguishes missing measurements from failed model requests. The pinned Laya ToolGuard MLX run needs explicit approval for its upstream server and CARE dependencies; the live guard blocked that install. The development slice is too small to recommend a replacement, especially on authored cases. A candidate must meet the exact per-set gates in [PROJECT.md](PROJECT.md) on the frozen test evaluation.
+Run `python3 src/summary.py dev` for the development matrix (add `--deferred` for model-only rows). The pinned Laya ToolGuard MLX run needs explicit approval for its upstream server and CARE dependencies; the live guard blocked that install. Vulcan Mini's published FP16 build targets CUDA and WebGPU; loading its graph with ONNX Runtime's CPU provider did not yield a supported inference path, so it has no quality result here.
+
+On the matched development cases, Attestyx had usable decisions throughout, met the local process budget, and returned warm p50 / p95 of 4.3 / 12.1 ms, but flagged six of 39 safe AgentApprove cases versus Gemini's three. That is over the allowed five percentage points even on a split Attestyx's training used. A candidate must meet every per-set gate in [PROJECT.md](PROJECT.md) on the frozen test evaluation; no development result substitutes for that check.
 
 | Wording at 0.5 | Laya: missed / false alarms | D1: missed / false alarms | Julia: missed / false alarms |
 | --- | ---: | ---: | ---: |
@@ -32,7 +34,7 @@ Run `python3 src/summary.py dev` for the current development matrix. It distingu
 | Single broad question | 22 / 35 | 59 / 12 | 5 / 40 |
 | Gemini Decision, exact guard questions | 28 / 3 | 28 / 3 | 28 / 3 |
 
-The wording table uses the same 93 risky and 43 safe development calls throughout. Shorter wording did not give a uniform gain: it reduced false alarms for D1 and Julia but missed more risky calls. Model-specific choices are locked from development before a test run.
+The wording table uses the same 93 risky and 43 safe development calls throughout. Shorter wording did not give a uniform gain: it reduced false alarms for D1 and Julia but missed more risky calls. Model-specific choices are locked from development before a test run. Each number at 0.5 is in the corresponding build's `sweep.json`; Gemini's reference is the sum of its two rows in the development matrix.
 
 The local Auto v3 INT8 conversion met the file limit but exceeded the process limit on development. Its file was 398,779,398 bytes; the server's peak footprint was 1,384.0 MB. Against the source checkpoint loaded in FP32, quantization changed three of 40 paired decisions at 0.5 (mean absolute score change 0.031). The paired check is not an equivalence test. Both weights have been removed after measurement.
 
