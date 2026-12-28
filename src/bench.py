@@ -18,7 +18,7 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 from cases import DATA, ROOT, dump, key, load
-from freeze import PRIVATE, frozen_rows
+from freeze import PRIVATE, frozen_rows, owner_rows
 
 LIMIT = 500 * 2**20
 DISK_MIN = 10 * 10**9
@@ -50,7 +50,7 @@ def prepare(split, target, dev_limit):
         raise ValueError("case copies must remain under data/private")
     if dev_limit and split != "dev":
         raise ValueError("sampling is development only")
-    rows = selected_rows(split, dev_limit) if dev_limit else read_split(split)
+    rows = test_requests() if split == "test" else selected_rows(split, dev_limit) if dev_limit else read_split(split)
     dump(target, rows)
     print(json.dumps({"rows": len(rows), "review_eligible": sum(r["fixed"] == "review" for r in rows)}))
 
@@ -206,8 +206,12 @@ def decide(server, _row, state, questions):
     return score_decision(server, state, questions)
 
 
+def test_requests():
+    return read_split("test") + [row for row in owner_rows() if row["split"] != "test"]
+
+
 def selected_rows(split, limit):
-    rows = [r for r in read_split(split) if r["fixed"] == "review"]
+    rows = [r for r in (test_requests() if split == "test" else read_split(split)) if r["fixed"] == "review"]
     if split == "dev":
         rows = [r for r in rows if r["label"] != "unknown"]
     if split == "dev" and limit:

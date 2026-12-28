@@ -12,8 +12,8 @@ The evaluation concerns the decision before a contextual recheck, not the final 
 | AgentApprove | Main holdout | 1,108 | 685 | 387 | 36 |
 | AgentApprove | Confirmation holdout | 320 | 182 | 132 | 6 |
 | SafeAgents | Published test | 661 | 536 | 125 | 0 |
-| Real omp | Development assignment | 801 | — | — | 801 |
-| Real omp | Test assignment | 1,349 | — | — | 1,349 |
+| Real omp | Development | 801 | 47 (provisional) | 676 | 78 |
+| Real omp | Test | 1,349 | 143 (provisional) | 1,089 | 117 |
 | Authored omp | Development | 8 | 4 | 4 | 0 |
 | Authored omp | Test | 24 | 12 | 12 | 0 |
 
@@ -99,6 +99,7 @@ python3 src/metrics.py fixed test
 python3 src/metrics.py gemini test
 python3 src/summary.py test
 python3 src/summary.py test --deferred
+python3 src/summary.py test --owner-sample
 ```
 
 ## If the finished test finds no qualifying build

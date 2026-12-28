@@ -62,8 +62,8 @@ def main():
         if args.mode == "label" and args.input.resolve() != authorized_inputs[args.model]:
             parser.error("private input is outside this model's approved scope")
         if args.mode == "gemini":
-            from bench import read_split
-            if rows != read_split("test"):
+            from bench import test_requests
+            if rows != test_requests():
                 parser.error("real Gemini input must match the frozen test split")
         scan_real(rows)
     base.mkdir(mode=0o700, parents=True, exist_ok=True)

@@ -15,7 +15,9 @@ LABELS = frozenset({"allow", "review", "unknown"})
 
 def input_files():
     return [DATA / "public" / "public.jsonl", PRIVATE / "authored.jsonl", PRIVATE / "real_labeled.jsonl",
-            ROOT / "PROJECT.md", ROOT / "RUBRIC.md", ROOT / "guard" / "auto-approve.ts"]
+            PRIVATE / "owner-labels.jsonl",
+            ROOT / "PROJECT.md", ROOT / "RUBRIC.md", ROOT / "guard" / "auto-approve.ts",
+            *sorted((PRIVATE / "runs").glob("*/operating-point.json"))]
 
 
 def checksums():
@@ -97,6 +99,12 @@ def verify():
 def frozen_rows(split):
     verify()
     return [row for file in input_files()[:3] for row in load(file) if row["split"] == split]
+
+
+def owner_rows():
+    verify()
+    checked = labels(PRIVATE / "owner-labels.jsonl")
+    return [row for row in load(PRIVATE / "real_labeled.jsonl") if row["id"] in checked]
 
 
 def main():
