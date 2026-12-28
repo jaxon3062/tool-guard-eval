@@ -69,19 +69,25 @@ def main():
         json.dump(dict(mode=args.mode, input=str(args.input.resolve()), output=str(output),
                        model=args.model, concurrency=args.concurrency, label_variant=args.label_variant), config)
         config.flush()
-        result = subprocess.run(
+        with subprocess.Popen(
             ["omp", "--mode", "rpc", "--no-ui", "--no-session", "--no-extensions",
              "--extension", str(ROOT / "src" / "registry-eval.ts")],
-            input="", text=True, capture_output=True, cwd=ROOT,
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=ROOT,
             env=os.environ | {"TOOL_GUARD_EVAL_JOB": config.name},
-        )
-        if result.returncode:
-            raise SystemExit(f"registry subprocess exit {result.returncode}")
+        ) as result:
+            status = result.wait()
+        if status:
+            raise SystemExit(f"registry subprocess exit {status}")
     if not output.exists():
         raise SystemExit("registry extension did not return results")
     with output.open() as src:
         results = [json.loads(line) for line in src]
-    print(json.dumps({"results": len(results), "errors": sum("error" in row for row in results)}))
+    expected = {row["id"] for row in rows if row["fixed"] == "review"}
+    actual = {row["id"] for row in results}
+    print(json.dumps({"results": len(results), "errors": sum("error" in row for row in results),
+                      "missing": len(expected - actual), "unexpected": len(actual - expected)}))
+    if actual != expected or len(actual) != len(results):
+        raise SystemExit("registry output does not cover the requested cases exactly")
 
 
 if __name__ == "__main__":
