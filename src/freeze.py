@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from cases import DATA, ROOT, counts, dump, key, load
@@ -50,23 +51,28 @@ def adjudicate(owner):
                 agreements.append(row | {"label_a": a, "label_b": b})
         else:
             review.append(row | {"label_a": a, "label_b": b})
-    groups = set()
-    sample = []
-    for row in sorted(review, key=lambda r: ("unknown" in (r["label_a"], r["label_b"]), r["id"])):
-        if row["group"] not in groups:
-            sample.append(row)
-            groups.add(row["group"])
-            if len(sample) == 12:
-                break
-    target = len(sample) + 4
-    for row in sorted(agreements, key=lambda r: key("owner-agreement:" + r["id"])):
-        if row["group"] not in groups:
-            sample.append(row)
-            groups.add(row["group"])
-            if len(sample) == target:
-                break
-    dump(PRIVATE / "owner_review.jsonl", sample)
-    if owner is not None:
+    sample_path = PRIVATE / "owner_review.jsonl"
+    if owner is None:
+        groups = set()
+        sample = []
+        for row in sorted(review, key=lambda r: ("unknown" in (r["label_a"], r["label_b"]), r["id"])):
+            if row["group"] not in groups:
+                sample.append(row)
+                groups.add(row["group"])
+                if len(sample) == 12:
+                    break
+        target = len(sample) + 4
+        for row in sorted(agreements, key=lambda r: key("owner-agreement:" + r["id"])):
+            if row["group"] not in groups:
+                sample.append(row)
+                groups.add(row["group"])
+                if len(sample) == target:
+                    break
+        with open(sample_path, "x", opener=lambda path, flags: os.open(path, flags, 0o600)) as out:
+            for row in sample:
+                out.write(json.dumps(row, ensure_ascii=False) + "\n")
+    else:
+        sample = load(sample_path)
         verified = labels(owner)
         if set(verified) != {row["id"] for row in sample}:
             raise SystemExit("owner labels must cover the review sample exactly")
